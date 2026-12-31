@@ -1,0 +1,176 @@
+var assert = require("node:assert/strict");
+var fs = require("node:fs");
+var path = require("node:path");
+var vm = require("node:vm");
+var test = require("node:test");
+var Counter = require("../counter.js");
+
+function createElement(id, value) {
+    return {
+        id: id,
+        value: value || "",
+        innerHTML: "",
+        textContent: "",
+        className: "",
+        disabled: false,
+        hidden: true,
+        style: {},
+        listeners: {},
+        attributes: {},
+        addEventListener: function (eventName, callback) {
+            this.listeners[eventName] = callback;
+        },
+        setAttribute: function (name, value) {
+            this.attributes[name] = value;
+        }
+    };
+}
+
+function createApp(width, height, savedValues) {
+    var elements = {};
+    var saved = savedValues || {};
+    var ids = [
+        "status", "players", "damage-from", "damage-to", "damage-value", "undo",
+        "reset-dialog", "damage-hint", "damage-minus", "damage-plus", "reset",
+        "cancel-reset", "confirm-reset", "commander-dialog", "commander-open",
+        "close-commander", "options-dialog", "options-open", "close-options",
+        "layout-rotated", "layout-face-to-face", "app", "main"
+    ];
+    var i;
+    var players;
+    var windowObject;
+    var documentObject;
+    var source;
+    var context;
+
+    for (i = 0; i < ids.length; i += 1) {
+        elements[ids[i]] = createElement(
+            ids[i],
+            ids[i] === "damage-from" ? "0" : (ids[i] === "damage-to" ? "1" : "")
+        );
+    }
+
+    players = elements.players;
+    players.cards = [createElement("p1"), createElement("p2"), createElement("p3"), createElement("p4")];
+    players.getElementsByTagName = function () {
+        return this.cards;
+    };
+    elements.main.clientWidth = 762;
+    elements.main.clientHeight = 684;
+
+    windowObject = {
+        innerWidth: width,
+        innerHeight: height,
+        MTGCounter: Counter,
+        localStorage: {
+            getItem: function (key) {
+                return Object.prototype.hasOwnProperty.call(saved, key) ? saved[key] : null;
+            },
+            setItem: function (key, value) {
+                saved[key] = value;
+            }
+        },
+        addEventListener: function () {}
+    };
+    documentObject = {
+        documentElement: {
+            clientWidth: width,
+            clientHeight: height
+        },
+        getElementById: function (id) {
+            return elements[id];
+        }
+    };
+    source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+    context = vm.createContext({
+        window: windowObject,
+        document: documentObject,
+        JSON: JSON
+    });
+    vm.runInContext(source, context);
+
+    return {
+        elements: elements,
+        saved: saved
+    };
+}
+
+test("portrait viewport rotates the app and positions players in the four corners", function () {
+    var app = createApp(600, 800);
+    var elements = app.elements;
+    var cards = elements.players.cards;
+    var rightBoundsLeft;
+    var rightBoundsTop;
+    var leftBoundsLeft;
+    var leftBoundsTop;
+
+    assert.equal(elements.app.style.width, "800px");
+    assert.equal(elements.app.style.height, "600px");
+    assert.equal(elements.app.style.webkitTransform, "translateX(600px) rotate(90deg)");
+    assert.equal(cards[0].style.webkitTransform, "rotate(180deg)");
+    assert.equal(cards[1].style.webkitTransform, "rotate(-90deg)");
+    assert.equal(cards[2].style.webkitTransform, "none");
+    assert.equal(cards[3].style.webkitTransform, "rotate(90deg)");
+    assert.equal(parseFloat(cards[0].style.left), 0);
+    assert.equal(parseFloat(cards[0].style.top), 0);
+    assert.equal(parseFloat(cards[0].style.width), 381);
+    assert.equal(parseFloat(cards[0].style.height), 342);
+
+    rightBoundsLeft = parseFloat(cards[1].style.left) +
+        (parseFloat(cards[1].style.width) - parseFloat(cards[1].style.height)) / 2;
+    rightBoundsTop = parseFloat(cards[1].style.top) +
+        (parseFloat(cards[1].style.height) - parseFloat(cards[1].style.width)) / 2;
+    assert.equal(rightBoundsLeft, 381);
+    assert.equal(rightBoundsTop, 0);
+    assert.equal(rightBoundsLeft + parseFloat(cards[1].style.height), 762);
+    assert.equal(rightBoundsTop + parseFloat(cards[1].style.width), 342);
+
+    leftBoundsLeft = parseFloat(cards[3].style.left) +
+        (parseFloat(cards[3].style.width) - parseFloat(cards[3].style.height)) / 2;
+    leftBoundsTop = parseFloat(cards[3].style.top) +
+        (parseFloat(cards[3].style.height) - parseFloat(cards[3].style.width)) / 2;
+    assert.equal(leftBoundsLeft, 0);
+    assert.equal(leftBoundsTop, 342);
+    assert.equal(parseFloat(cards[2].style.left), 381);
+    assert.equal(parseFloat(cards[2].style.top), 342);
+});
+
+test("commander damage popup opens, updates damage, and closes", function () {
+    var app = createApp(600, 800);
+    var elements = app.elements;
+
+    assert.equal(elements["commander-dialog"].hidden, true);
+    elements["commander-open"].listeners.click();
+    assert.equal(elements["commander-dialog"].hidden, false);
+
+    elements["damage-plus"].listeners.click();
+    assert.match(elements.players.innerHTML, /Player 1: 1/);
+
+    elements["close-commander"].listeners.click();
+    assert.equal(elements["commander-dialog"].hidden, true);
+});
+
+test("face-to-face players face inward with card bottoms toward the outer edges", function () {
+    var app = createApp(600, 800);
+    var elements = app.elements;
+
+    elements["options-open"].listeners.click();
+    assert.equal(elements["options-dialog"].hidden, false);
+    assert.equal(elements["layout-rotated"].attributes["aria-pressed"], "true");
+
+    elements["layout-face-to-face"].listeners.click();
+    assert.equal(elements["options-dialog"].hidden, true);
+    assert.equal(elements["layout-face-to-face"].attributes["aria-pressed"], "true");
+    assert.equal(
+        JSON.parse(app.saved["mtg-commander-counter-v1"]).layoutMode,
+        "face-to-face"
+    );
+    assert.equal(elements.players.cards[0].style.webkitTransform, "rotate(180deg)");
+    assert.equal(elements.players.cards[1].style.webkitTransform, "rotate(180deg)");
+    assert.equal(elements.players.cards[2].style.webkitTransform, "none");
+    assert.equal(elements.players.cards[3].style.webkitTransform, "none");
+
+    app = createApp(600, 800, app.saved);
+    assert.equal(app.elements.players.cards[0].style.webkitTransform, "rotate(180deg)");
+    assert.equal(app.elements.players.cards[2].style.webkitTransform, "none");
+});

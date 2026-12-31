@@ -1,0 +1,455 @@
+(function () {
+    var STORAGE_KEY = "mtg-commander-counter-v1";
+    var state;
+    var undoStack = [];
+    var storage = null;
+    var storageWarning = "";
+    var statusElement = document.getElementById("status");
+    var playersElement = document.getElementById("players");
+    var fromSelect = document.getElementById("damage-from");
+    var toSelect = document.getElementById("damage-to");
+    var damageValue = document.getElementById("damage-value");
+    var undoButton = document.getElementById("undo");
+    var resetDialog = document.getElementById("reset-dialog");
+    var commanderDialog = document.getElementById("commander-dialog");
+    var optionsDialog = document.getElementById("options-dialog");
+    var appElement = document.getElementById("app");
+    var mainElement = document.getElementById("main");
+    var layoutWarning = "";
+    var layoutMode = "rotated";
+
+    function setTransform(element, transform) {
+        element.style.webkitTransform = transform;
+        element.style.transform = transform;
+        element.style.webkitTransformOrigin = "center center";
+        element.style.transformOrigin = "center center";
+    }
+
+    function configureAppOrientation() {
+        var viewportWidth = window.innerWidth || document.documentElement.clientWidth;
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+        var isPortrait = viewportWidth <= viewportHeight;
+
+        if (!viewportWidth || !viewportHeight) {
+            layoutWarning = "Unable to determine screen size for the table layout.";
+            return;
+        }
+
+        appElement.style.position = "absolute";
+        appElement.style.left = "0";
+        appElement.style.top = "0";
+        appElement.style.width = (isPortrait ? viewportHeight : viewportWidth) + "px";
+        appElement.style.height = (isPortrait ? viewportWidth : viewportHeight) + "px";
+        appElement.style.webkitTransformOrigin = "top left";
+        appElement.style.transformOrigin = "top left";
+        if (isPortrait) {
+            appElement.style.webkitTransform = "translateX(" + viewportWidth + "px) rotate(90deg)";
+            appElement.style.transform = "translateX(" + viewportWidth + "px) rotate(90deg)";
+        } else {
+            appElement.style.webkitTransform = "none";
+            appElement.style.transform = "none";
+        }
+    }
+
+    function setCardPosition(card, left, top, width, height, transform) {
+        card.style.position = "absolute";
+        card.style.left = left + "px";
+        card.style.top = top + "px";
+        card.style.width = width + "px";
+        card.style.height = height + "px";
+        setTransform(card, transform);
+    }
+
+    function layoutTable() {
+        var width = mainElement.clientWidth;
+        var height = mainElement.clientHeight;
+        var cardWidth = width / 2;
+        var cardHeight = height / 2;
+        var sideWidth = height / 2;
+        var sideHeight = width / 2;
+        var cards = playersElement.getElementsByTagName("section");
+
+        if (!width || !height || cards.length !== 4) {
+            layoutWarning = "Unable to size the table layout in this browser.";
+            return;
+        }
+
+        layoutWarning = "";
+        playersElement.style.position = "absolute";
+        playersElement.style.left = "0";
+        playersElement.style.top = "0";
+        playersElement.style.width = "100%";
+        playersElement.style.height = "100%";
+
+        setCardPosition(
+            cards[0],
+            0,
+            0,
+            cardWidth,
+            cardHeight,
+            "rotate(180deg)"
+        );
+        if (layoutMode === "rotated") {
+            setCardPosition(
+                cards[1],
+                width * 0.75 - sideWidth / 2,
+                height * 0.25 - sideHeight / 2,
+                sideWidth,
+                sideHeight,
+                "rotate(-90deg)"
+            );
+        } else {
+            setCardPosition(cards[1], width / 2, 0, cardWidth, cardHeight, "rotate(180deg)");
+        }
+        setCardPosition(
+            cards[2],
+            width / 2,
+            height / 2,
+            cardWidth,
+            cardHeight,
+            "none"
+        );
+        if (layoutMode === "rotated") {
+            setCardPosition(
+                cards[3],
+                width * 0.25 - sideWidth / 2,
+                height * 0.75 - sideHeight / 2,
+                sideWidth,
+                sideHeight,
+                "rotate(90deg)"
+            );
+        } else {
+            setCardPosition(cards[3], 0, height / 2, cardWidth, cardHeight, "none");
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function showStatus(message) {
+        statusElement.textContent = message || storageWarning || layoutWarning || "Game state is ready.";
+        statusElement.className = storageWarning || layoutWarning ? "status status-warning" : "status";
+    }
+
+    function getSavedGame(parsed) {
+        var i;
+
+        if (!parsed || parsed.version !== 1 || !window.MTGCounter.isValidState(parsed.state) ||
+            Object.prototype.toString.call(parsed.undoStack) !== "[object Array]" ||
+            parsed.undoStack.length > window.MTGCounter.maxUndoSteps ||
+            (parsed.layoutMode !== undefined && parsed.layoutMode !== "rotated" &&
+                parsed.layoutMode !== "face-to-face")) {
+            return false;
+        }
+
+        for (i = 0; i < parsed.undoStack.length; i += 1) {
+            if (!window.MTGCounter.isValidState(parsed.undoStack[i])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    function loadGame() {
+        var saved;
+
+        state = window.MTGCounter.createInitialState();
+        try {
+            storage = window.localStorage;
+            saved = storage.getItem(STORAGE_KEY);
+        } catch (error) {
+            storageWarning = "On-device saving is unavailable in this browser. Keep this page open during the game.";
+            return;
+        }
+
+        if (!saved) {
+            return;
+        }
+
+        try {
+            saved = JSON.parse(saved);
+        } catch (error) {
+            storageWarning = "Saved game data could not be read; a fresh game has started.";
+            return;
+        }
+
+        if (!getSavedGame(saved)) {
+            storageWarning = "Saved game data was invalid; a fresh game has started.";
+            return;
+        }
+
+        state = saved.state;
+        undoStack = saved.undoStack;
+        layoutMode = saved.layoutMode || "rotated";
+    }
+
+    function saveGame() {
+        if (!storage) {
+            showStatus();
+            return;
+        }
+
+        try {
+            storage.setItem(STORAGE_KEY, JSON.stringify({
+                version: 1,
+                state: state,
+                undoStack: undoStack,
+                layoutMode: layoutMode
+            }));
+        } catch (error) {
+            storageWarning = "Could not save this game. Keep this page open or check available storage.";
+        }
+        showStatus();
+    }
+
+    function renderPlayers() {
+        var html = "";
+        var i;
+        var j;
+
+        for (i = 0; i < state.players.length; i += 1) {
+            html += '<section class="player-card" aria-label="Player ' + (i + 1) + '">';
+            html += '<label class="player-name-label" for="player-name-' + i + '">Player name</label>';
+            html += '<input class="player-name" id="player-name-' + i + '" type="text" maxlength="20" ' +
+                'data-name-player="' + i + '" value="' + escapeHtml(state.players[i].name) + '">';
+            html += '<div class="life-total" aria-label="' + escapeHtml(state.players[i].name) +
+                ' life total">' + state.players[i].life + '</div>';
+            html += '<div class="life-controls">';
+            html += '<button type="button" class="counter-button" data-action="life" data-player="' + i +
+                '" data-delta="-5" aria-label="Lose 5 life">-5</button>';
+            html += '<button type="button" class="counter-button" data-action="life" data-player="' + i +
+                '" data-delta="-1" aria-label="Lose 1 life">-1</button>';
+            html += '<button type="button" class="counter-button" data-action="life" data-player="' + i +
+                '" data-delta="1" aria-label="Gain 1 life">+1</button>';
+            html += '<button type="button" class="counter-button" data-action="life" data-player="' + i +
+                '" data-delta="5" aria-label="Gain 5 life">+5</button>';
+            html += '</div>';
+            html += '<div class="poison-row"><span>Poison:</span><strong>' + state.players[i].poison + '</strong>';
+            html += '<button type="button" class="small-button" data-action="poison" data-player="' + i +
+                '" data-delta="-1" aria-label="Remove one poison counter">-</button>';
+            html += '<button type="button" class="small-button" data-action="poison" data-player="' + i +
+                '" data-delta="1" aria-label="Add one poison counter">+</button></div>';
+            html += '<div class="incoming-damage"><strong>Commander damage dealt to this player</strong><ul>';
+
+            for (j = 0; j < state.players.length; j += 1) {
+                if (j !== i) {
+                    html += '<li>' + escapeHtml(state.players[j].name) + ': ' +
+                        state.commanderDamage[j][i] + '</li>';
+                }
+            }
+            html += '</ul></div></section>';
+        }
+
+        playersElement.innerHTML = html;
+    }
+
+    function renderSelectors() {
+        var from = parseInt(fromSelect.value, 10);
+        var to = parseInt(toSelect.value, 10);
+        var html = "";
+        var i;
+
+        for (i = 0; i < state.players.length; i += 1) {
+            html += '<option value="' + i + '">' + escapeHtml(state.players[i].name) + '</option>';
+        }
+
+        fromSelect.innerHTML = html;
+        toSelect.innerHTML = html;
+        fromSelect.value = isNaN(from) ? "0" : String(from);
+        toSelect.value = isNaN(to) ? "1" : String(to);
+
+        if (fromSelect.value === toSelect.value) {
+            damageValue.textContent = "—";
+            document.getElementById("damage-minus").disabled = true;
+            document.getElementById("damage-plus").disabled = true;
+            document.getElementById("damage-hint").textContent =
+                "Choose two different players. Commander damage is tracked by source and target.";
+        } else {
+            document.getElementById("damage-minus").disabled = false;
+            document.getElementById("damage-plus").disabled = false;
+            damageValue.textContent = state.commanderDamage[parseInt(fromSelect.value, 10)]
+                [parseInt(toSelect.value, 10)];
+            document.getElementById("damage-hint").textContent =
+                state.players[parseInt(fromSelect.value, 10)].name + " to " +
+                state.players[parseInt(toSelect.value, 10)].name;
+        }
+    }
+
+    function render() {
+        renderPlayers();
+        renderSelectors();
+        renderOptions();
+        layoutTable();
+        undoButton.disabled = undoStack.length === 0;
+        showStatus();
+    }
+
+    function renderOptions() {
+        document.getElementById("layout-rotated").setAttribute(
+            "aria-pressed",
+            layoutMode === "rotated" ? "true" : "false"
+        );
+        document.getElementById("layout-face-to-face").setAttribute(
+            "aria-pressed",
+            layoutMode === "face-to-face" ? "true" : "false"
+        );
+    }
+
+    function chooseLayout(mode) {
+        if (mode !== "rotated" && mode !== "face-to-face") {
+            showStatus("Choose a supported player layout.");
+            return;
+        }
+
+        layoutMode = mode;
+        saveGame();
+        layoutTable();
+        renderOptions();
+        optionsDialog.hidden = true;
+    }
+
+    function recordChange(type, source, target, delta) {
+        try {
+            if (window.MTGCounter.changeWithUndo(state, undoStack, type, source, target, delta)) {
+                saveGame();
+                render();
+            }
+        } catch (error) {
+            showStatus(error.message);
+        }
+    }
+
+    function handlePlayerClick(event) {
+        var target = event.target;
+        var action;
+        var player;
+        var delta;
+
+        while (target && target !== playersElement && !target.getAttribute("data-action")) {
+            target = target.parentNode;
+        }
+        if (!target || target === playersElement) {
+            return;
+        }
+
+        action = target.getAttribute("data-action");
+        player = parseInt(target.getAttribute("data-player"), 10);
+        delta = parseInt(target.getAttribute("data-delta"), 10);
+        recordChange(action, player, null, delta);
+    }
+
+    function handlePlayerName(event) {
+        var target = event.target;
+        var player;
+        var name;
+
+        if (!target.getAttribute("data-name-player")) {
+            return;
+        }
+
+        player = parseInt(target.getAttribute("data-name-player"), 10);
+        name = target.value.replace(/^\s+|\s+$/g, "");
+        if (!name) {
+            showStatus("Player names cannot be blank.");
+            renderPlayers();
+            return;
+        }
+
+        state.players[player].name = name.substring(0, 20);
+        saveGame();
+        render();
+    }
+
+    function handleCommanderChange(delta) {
+        var from = parseInt(fromSelect.value, 10);
+        var to = parseInt(toSelect.value, 10);
+
+        if (from === to) {
+            showStatus("Choose two different players for commander damage.");
+            return;
+        }
+        recordChange("commanderDamage", from, to, delta);
+    }
+
+    function undo() {
+        var previous = window.MTGCounter.undoLast(undoStack);
+
+        if (previous) {
+            state = previous;
+            saveGame();
+            render();
+        }
+    }
+
+    function startNewGame() {
+        state = window.MTGCounter.resetGame();
+        undoStack = [];
+        resetDialog.hidden = true;
+        saveGame();
+        render();
+    }
+
+    configureAppOrientation();
+    loadGame();
+    render();
+
+    playersElement.addEventListener("click", handlePlayerClick);
+    playersElement.addEventListener("change", handlePlayerName);
+    fromSelect.addEventListener("change", renderSelectors);
+    toSelect.addEventListener("change", renderSelectors);
+    document.getElementById("damage-minus").addEventListener("click", function () {
+        handleCommanderChange(-1);
+    });
+    document.getElementById("damage-plus").addEventListener("click", function () {
+        handleCommanderChange(1);
+    });
+    undoButton.addEventListener("click", undo);
+    document.getElementById("reset").addEventListener("click", function () {
+        resetDialog.hidden = false;
+    });
+    document.getElementById("commander-open").addEventListener("click", function () {
+        commanderDialog.hidden = false;
+    });
+    document.getElementById("close-commander").addEventListener("click", function () {
+        commanderDialog.hidden = true;
+    });
+    commanderDialog.addEventListener("click", function (event) {
+        if (event.target === commanderDialog) {
+            commanderDialog.hidden = true;
+        }
+    });
+    document.getElementById("options-open").addEventListener("click", function () {
+        renderOptions();
+        optionsDialog.hidden = false;
+    });
+    document.getElementById("close-options").addEventListener("click", function () {
+        optionsDialog.hidden = true;
+    });
+    document.getElementById("layout-rotated").addEventListener("click", function () {
+        chooseLayout("rotated");
+    });
+    document.getElementById("layout-face-to-face").addEventListener("click", function () {
+        chooseLayout("face-to-face");
+    });
+    optionsDialog.addEventListener("click", function (event) {
+        if (event.target === optionsDialog) {
+            optionsDialog.hidden = true;
+        }
+    });
+    document.getElementById("cancel-reset").addEventListener("click", function () {
+        resetDialog.hidden = true;
+    });
+    document.getElementById("confirm-reset").addEventListener("click", startNewGame);
+    window.addEventListener("resize", function () {
+        configureAppOrientation();
+        layoutTable();
+        showStatus();
+    });
+}());
