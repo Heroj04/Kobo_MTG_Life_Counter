@@ -35,7 +35,8 @@ function createApp(width, height, savedValues) {
         "cancel-reset", "confirm-reset", "confirm-reset-keep-names", "commander-dialog", "commander-open",
         "close-commander", "options-dialog", "settings-open", "player-name-controls",
         "poison-controls", "close-options",
-        "layout-rotated", "layout-face-to-face", "app", "main"
+        "layout-rotated", "layout-face-to-face", "layout-all-upright", "layout-all-sideways",
+        "app", "main"
     ];
     var i;
     var players;
@@ -178,6 +179,72 @@ test("face-to-face players face inward with card bottoms toward the outer edges"
     app = createApp(600, 800, app.saved);
     assert.equal(app.elements.players.cards[0].style.webkitTransform, "rotate(180deg)");
     assert.equal(app.elements.players.cards[2].style.webkitTransform, "none");
+});
+
+test("same-direction layouts keep cards in their quadrants and persist", function () {
+    var app = createApp(600, 800);
+    var elements = app.elements;
+    var cards;
+    var expectedLefts = [0, 381, 381, 0];
+    var expectedTops = [0, 0, 342, 342];
+    var boundsLeft;
+    var boundsTop;
+    var i;
+
+    elements["settings-open"].listeners.click();
+    elements["layout-all-upright"].listeners.click();
+    assert.equal(elements["layout-all-upright"].attributes["aria-pressed"], "true");
+    assert.equal(JSON.parse(app.saved["mtg-commander-counter-v1"]).layoutMode, "all-upright");
+    for (i = 0; i < elements.players.cards.length; i += 1) {
+        assert.equal(elements.players.cards[i].style.webkitTransform, "rotate(-90deg)");
+        boundsLeft = parseFloat(elements.players.cards[i].style.left) +
+            (parseFloat(elements.players.cards[i].style.width) -
+                parseFloat(elements.players.cards[i].style.height)) / 2;
+        boundsTop = parseFloat(elements.players.cards[i].style.top) +
+            (parseFloat(elements.players.cards[i].style.height) -
+                parseFloat(elements.players.cards[i].style.width)) / 2;
+        assert.equal(boundsLeft, expectedLefts[i]);
+        assert.equal(boundsTop, expectedTops[i]);
+    }
+
+    app = createApp(600, 800, app.saved);
+    elements = app.elements;
+    assert.equal(elements["layout-all-upright"].attributes["aria-pressed"], "true");
+    elements["settings-open"].listeners.click();
+    elements["layout-all-sideways"].listeners.click();
+    assert.equal(elements["layout-all-sideways"].attributes["aria-pressed"], "true");
+    assert.equal(JSON.parse(app.saved["mtg-commander-counter-v1"]).layoutMode, "all-sideways");
+
+    cards = elements.players.cards;
+    for (i = 0; i < cards.length; i += 1) {
+        assert.equal(cards[i].style.webkitTransform, "none");
+        assert.equal(parseFloat(cards[i].style.left), expectedLefts[i]);
+        assert.equal(parseFloat(cards[i].style.top), expectedTops[i]);
+    }
+
+    app = createApp(600, 800, app.saved);
+    assert.equal(app.elements["layout-all-sideways"].attributes["aria-pressed"], "true");
+    assert.equal(app.elements.players.cards[0].style.webkitTransform, "none");
+});
+
+test("same-direction layouts are upright or sideways on landscape screens", function () {
+    var app = createApp(800, 600);
+    var cards;
+    var i;
+
+    app.elements["settings-open"].listeners.click();
+    app.elements["layout-all-upright"].listeners.click();
+    cards = app.elements.players.cards;
+    for (i = 0; i < cards.length; i += 1) {
+        assert.equal(cards[i].style.webkitTransform, "none");
+    }
+
+    app.elements["settings-open"].listeners.click();
+    app.elements["layout-all-sideways"].listeners.click();
+    cards = app.elements.players.cards;
+    for (i = 0; i < cards.length; i += 1) {
+        assert.equal(cards[i].style.webkitTransform, "rotate(90deg)");
+    }
 });
 
 test("player cards show only single-life controls and nonzero counter summaries", function () {

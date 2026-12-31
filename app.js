@@ -71,6 +71,12 @@
         var sideWidth = height / 2;
         var sideHeight = width / 2;
         var cards = playersElement.getElementsByTagName("section");
+        var centerLefts;
+        var centerTops;
+        var sideways;
+        var rotateCard;
+        var cardRotation;
+        var i;
 
         if (!width || !height || cards.length !== 4) {
             layoutWarning = "Unable to size the table layout in this browser.";
@@ -83,6 +89,26 @@
         playersElement.style.top = "0";
         playersElement.style.width = "100%";
         playersElement.style.height = "100%";
+
+        if (layoutMode === "all-upright" || layoutMode === "all-sideways") {
+            centerLefts = [width * 0.25, width * 0.75, width * 0.75, width * 0.25];
+            centerTops = [height * 0.25, height * 0.25, height * 0.75, height * 0.75];
+            sideways = layoutMode === "all-sideways";
+            rotateCard = sideways !== (window.innerWidth <= window.innerHeight);
+            cardRotation = rotateCard ? (sideways ? "rotate(90deg)" : "rotate(-90deg)") : "none";
+
+            for (i = 0; i < cards.length; i += 1) {
+                setCardPosition(
+                    cards[i],
+                    centerLefts[i] - (rotateCard ? sideWidth : cardWidth) / 2,
+                    centerTops[i] - (rotateCard ? sideHeight : cardHeight) / 2,
+                    rotateCard ? sideWidth : cardWidth,
+                    rotateCard ? sideHeight : cardHeight,
+                    cardRotation
+                );
+            }
+            return;
+        }
 
         setCardPosition(
             cards[0],
@@ -150,7 +176,8 @@
             Object.prototype.toString.call(parsed.undoStack) !== "[object Array]" ||
             parsed.undoStack.length > window.MTGCounter.maxUndoSteps ||
             (parsed.layoutMode !== undefined && parsed.layoutMode !== "rotated" &&
-                parsed.layoutMode !== "face-to-face")) {
+                parsed.layoutMode !== "face-to-face" && parsed.layoutMode !== "all-upright" &&
+                parsed.layoutMode !== "all-sideways")) {
             return false;
         }
 
@@ -336,10 +363,19 @@
             "aria-pressed",
             layoutMode === "face-to-face" ? "true" : "false"
         );
+        document.getElementById("layout-all-upright").setAttribute(
+            "aria-pressed",
+            layoutMode === "all-upright" ? "true" : "false"
+        );
+        document.getElementById("layout-all-sideways").setAttribute(
+            "aria-pressed",
+            layoutMode === "all-sideways" ? "true" : "false"
+        );
     }
 
     function chooseLayout(mode) {
-        if (mode !== "rotated" && mode !== "face-to-face") {
+        if (mode !== "rotated" && mode !== "face-to-face" &&
+            mode !== "all-upright" && mode !== "all-sideways") {
             showStatus("Choose a supported player layout.");
             return;
         }
@@ -498,6 +534,12 @@
     });
     document.getElementById("layout-face-to-face").addEventListener("click", function () {
         chooseLayout("face-to-face");
+    });
+    document.getElementById("layout-all-upright").addEventListener("click", function () {
+        chooseLayout("all-upright");
+    });
+    document.getElementById("layout-all-sideways").addEventListener("click", function () {
+        chooseLayout("all-sideways");
     });
     optionsDialog.addEventListener("click", function (event) {
         if (event.target === optionsDialog) {
