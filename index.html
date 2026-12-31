@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Commander Life Counter</title>
-    <link rel="stylesheet" href="styles.css?v=9">
+    <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
     <div id="app">
@@ -14,7 +14,8 @@
     <main id="main">
         <button type="button" id="settings-open" class="settings-trigger" aria-label="Settings" aria-haspopup="dialog" aria-controls="options-dialog">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M12 2.5 14 2.5 14.5 5.2a7.8 7.8 0 0 1 1.7.7l2.4-.7 1.5 2.6-1.7 1.8a8 8 0 0 1 0 1.8l1.7 1.8-1.5 2.6-2.4-.7a7.8 7.8 0 0 1-1.7.7L14 18.5h-4l-.5-2.7a7.8 7.8 0 0 1-1.7-.7l-2.4.7-1.5-2.6 1.7-1.8a8 8 0 0 1 0-1.8L3.9 7.8l1.5-2.6 2.4.7a7.8 7.8 0 0 1 1.7-.7L10 2.5h2zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.72l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                <circle cx="12" cy="12" r="3"/>
             </svg>
         </button>
         <section id="players" class="players-grid" aria-label="Players"></section>
@@ -87,16 +88,17 @@
     <div id="reset-dialog" class="dialog-backdrop" hidden>
         <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="reset-heading">
             <h2 id="reset-heading">Start a new game?</h2>
-            <p>This resets all life, poison, commander damage, player names, and undo history.</p>
+            <p>Choose whether to keep player names. Both options reset life, poison, commander damage, and undo history.</p>
             <div class="dialog-actions">
                 <button type="button" id="cancel-reset" class="toolbar-button">Cancel</button>
-                <button type="button" id="confirm-reset" class="toolbar-button">Reset game</button>
+                <button type="button" id="confirm-reset-keep-names" class="toolbar-button">Reset counters, keep names</button>
+                <button type="button" id="confirm-reset" class="toolbar-button">Reset all</button>
             </div>
         </section>
     </div>
     </div>
 
     <script src="counter.js?v=2"></script>
-    <script src="app.js?v=10"></script>
+    <script src="app.js?v=11"></script>
 </body>
 </html>

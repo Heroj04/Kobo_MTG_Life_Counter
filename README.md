@@ -9,7 +9,7 @@ An offline four-player Commander counter for Kobo eReaders. It is a small local 
 - Poison counters and directional commander damage, both clamped at zero.
 - Undo the latest counter change (up to 50 actions).
 - Player names and game state saved in the browser's local storage when available.
-- A confirmed new-game flow clears counters, names, and undo history.
+- New-game confirmation offers a full reset or a counters-only reset that keeps player names; both clear undo history.
 - Automatically rotates the play surface into a landscape table while the Kobo remains in portrait, with one player in each corner.
 - The four player panels meet edge-to-edge to use the whole play area.
 - A centered Settings button groups commander damage, poison controls, orientation, undo, and new-game actions.
@@ -39,7 +39,7 @@ NickelMenu's [website and documentation](https://pgaskin.net/NickelMenu/) descri
 - In **Commander damage**, choose the commander owner and the player they damaged, then tap +1 or -1. Player cards show each opponent's nonzero commander damage received.
 - Damage is grouped by attacking player and assumes one commander per player; partner commanders are not tracked separately.
 - **Undo** reverses the most recent counter change. Name edits are not part of undo.
-- **New game** opens a confirmation before clearing the current game.
+- **New game** opens a confirmation to reset everything or reset counters while keeping player names; either choice clears undo history.
 
 ## Compatibility notes
 

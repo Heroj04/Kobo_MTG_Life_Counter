@@ -424,8 +424,20 @@
         }
     }
 
-    function startNewGame() {
+    function startNewGame(keepPlayerNames) {
+        var names = [];
+        var i;
+
+        if (keepPlayerNames) {
+            for (i = 0; i < state.players.length; i += 1) {
+                names.push(state.players[i].name);
+            }
+        }
+
         state = window.MTGCounter.resetGame();
+        for (i = 0; i < names.length; i += 1) {
+            state.players[i].name = names[i];
+        }
         undoStack = [];
         resetDialog.hidden = true;
         saveGame();
@@ -495,7 +507,12 @@
     document.getElementById("cancel-reset").addEventListener("click", function () {
         resetDialog.hidden = true;
     });
-    document.getElementById("confirm-reset").addEventListener("click", startNewGame);
+    document.getElementById("confirm-reset-keep-names").addEventListener("click", function () {
+        startNewGame(true);
+    });
+    document.getElementById("confirm-reset").addEventListener("click", function () {
+        startNewGame(false);
+    });
     window.addEventListener("resize", function () {
         configureAppOrientation();
         layoutTable();

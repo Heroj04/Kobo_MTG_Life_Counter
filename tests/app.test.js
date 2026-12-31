@@ -32,7 +32,7 @@ function createApp(width, height, savedValues) {
     var ids = [
         "status", "players", "damage-from", "damage-to", "damage-value", "undo",
         "reset-dialog", "damage-hint", "damage-minus", "damage-plus", "reset",
-        "cancel-reset", "confirm-reset", "commander-dialog", "commander-open",
+        "cancel-reset", "confirm-reset", "confirm-reset-keep-names", "commander-dialog", "commander-open",
         "close-commander", "options-dialog", "settings-open", "player-name-controls",
         "poison-controls", "close-options",
         "layout-rotated", "layout-face-to-face", "app", "main"
@@ -240,4 +240,48 @@ test("player names are edited in settings and stay visible on player cards", fun
 
     assert.match(elements.players.innerHTML, /<div class="player-name-display">Renamed<\/div>/);
     assert.match(elements["player-name-controls"].innerHTML, /value="Renamed"/);
+});
+
+test("reset can clear counters and undo history while keeping player names", function () {
+    var app = createApp(600, 800);
+    var elements = app.elements;
+    var savedGame;
+
+    elements["player-name-controls"].listeners.change({
+        target: {
+            value: "Jack",
+            getAttribute: function (name) {
+                return name === "data-name-player" ? "0" : null;
+            }
+        }
+    });
+    elements.players.listeners.click({
+        target: {
+            getAttribute: function (name) {
+                return { "data-action": "life", "data-player": "0", "data-delta": "-1" }[name] || null;
+            }
+        }
+    });
+    elements["poison-controls"].listeners.click({
+        target: {
+            getAttribute: function (name) {
+                return { "data-action": "poison", "data-player": "0", "data-delta": "1" }[name] || null;
+            }
+        }
+    });
+    elements["damage-plus"].listeners.click();
+
+    elements.reset.listeners.click();
+    assert.equal(elements["reset-dialog"].hidden, false);
+    elements["confirm-reset-keep-names"].listeners.click();
+
+    savedGame = JSON.parse(app.saved["mtg-commander-counter-v1"]);
+    assert.equal(elements["reset-dialog"].hidden, true);
+    assert.match(elements.players.innerHTML, /<div class="player-name-display">Jack<\/div>/);
+    assert.equal(savedGame.state.players[0].name, "Jack");
+    assert.equal(savedGame.state.players[0].life, 40);
+    assert.equal(savedGame.state.players[0].poison, 0);
+    assert.equal(savedGame.state.commanderDamage[0][1], 0);
+    assert.equal(savedGame.undoStack.length, 0);
+    assert.equal(elements.undo.disabled, true);
 });
