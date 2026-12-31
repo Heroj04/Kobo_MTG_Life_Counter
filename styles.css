@@ -64,36 +64,10 @@ button:disabled {
     color: #777;
 }
 
-.topbar {
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: 44px;
-    border-bottom: 3px solid #000;
-    padding: 0 4px 4px;
-}
-
-h1 {
-    display: inline-block;
-    margin: 5px 0 0;
-    font-size: 1rem;
-}
-
-.top-actions {
-    position: absolute;
-    top: 0;
-    right: 4px;
-}
-
-.toolbar-button {
-    min-height: 38px;
-    margin-left: 4px;
-}
-
 .status {
     position: absolute;
-    top: 45px;
+    z-index: 4;
+    top: 4px;
     right: 8px;
     left: 8px;
     height: 20px;
@@ -103,15 +77,24 @@ h1 {
     line-height: 18px;
 }
 
+.status[hidden] {
+    display: none;
+}
+
 .status-warning {
     border: 1px solid #000;
     padding: 0 4px;
     font-weight: bold;
 }
 
+.toolbar-button {
+    min-height: 38px;
+    margin-left: 4px;
+}
+
 main {
     position: absolute;
-    top: 68px;
+    top: 8px;
     right: 8px;
     bottom: 8px;
     left: 8px;
@@ -124,108 +107,198 @@ main {
     left: 0;
     width: 100%;
     height: 100%;
+    z-index: 1;
 }
 
 .player-card {
     position: absolute;
     overflow: hidden;
     border: 2px solid #000;
-    padding: 4px;
+    padding: 6px;
 }
 
-.player-name-label {
-    display: none;
-}
-
-.player-name {
-    width: 100%;
-    height: 32px;
-    padding: 2px 4px;
-    font-weight: bold;
-}
-
-.life-total {
+.player-name-display {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    right: 6px;
     overflow: hidden;
-    margin: 0;
-    text-align: center;
-    font-size: 2.3rem;
-    line-height: 1.05;
     font-weight: bold;
-}
-
-.life-controls {
-    width: 100%;
-    height: 44px;
+    text-overflow: ellipsis;
+    text-align: center;
     white-space: nowrap;
 }
 
-.life-controls button {
-    display: inline-block;
-    width: 24%;
-    height: 42px;
-    min-height: 42px;
-    margin-right: 0.5%;
-    padding: 2px;
-    font-size: 0.85rem;
-}
-
-.poison-row {
-    position: relative;
-    height: 42px;
-    border-top: 2px solid #000;
-    padding-top: 4px;
-}
-
-.poison-row span {
+.life-total {
     position: absolute;
-    top: 10px;
-    left: 0;
-    font-weight: bold;
-}
-
-.poison-row strong {
-    position: absolute;
-    top: 8px;
-    left: 68px;
-    min-width: 24px;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    overflow: hidden;
+    width: 60%;
+    margin: 0;
     text-align: center;
-    font-size: 1rem;
+    font-size: 3rem;
+    line-height: 1.05;
+    font-weight: bold;
+    pointer-events: none;
+    -webkit-transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%);
 }
 
-.poison-row button {
+.life-controls {
     position: absolute;
-    top: 1px;
-    width: 38px;
-    height: 36px;
-    min-height: 36px;
-    padding: 1px;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
 }
 
-.poison-row button:first-of-type {
-    right: 42px;
+.life-controls button {
+    position: absolute;
+    top: 0;
+    width: 50%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 2px;
+    font-size: 1.5rem;
+    pointer-events: auto;
 }
 
-.poison-row button:last-of-type {
+.life-controls button:first-child {
+    left: 0;
+}
+
+.life-controls button:last-child {
     right: 0;
 }
 
-.incoming-damage {
+.counter-summary {
+    position: absolute;
+    right: 6px;
+    bottom: 5px;
+    left: 6px;
     overflow: hidden;
-    border-top: 2px solid #000;
+    border-top: 1px solid #000;
     padding-top: 3px;
     font-size: 0.55rem;
     line-height: 1.2;
+    text-align: center;
 }
 
-.incoming-damage ul {
-    margin: 2px 0 0;
-    padding: 0;
-    list-style: none;
+.settings-trigger {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    width: 46px;
+    height: 46px;
+    min-height: 46px;
+    padding: 8px;
+    border-radius: 50%;
+    background: #fff;
+    -webkit-transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%);
 }
 
-.incoming-damage li {
+.settings-trigger svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+}
+
+.settings-actions {
+    white-space: nowrap;
+    margin: 6px 0;
+}
+
+.settings-actions .toolbar-button {
     display: inline-block;
-    margin-right: 7px;
+    width: 32%;
+    min-height: 38px;
+    margin: 0;
+    vertical-align: top;
+    padding: 3px;
+    font-size: 0.65rem;
+}
+
+.player-name-settings h3 {
+    margin: 6px 0 2px;
+    font-size: 0.7rem;
+}
+
+.player-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-top: 1px solid #000;
+    padding: 2px 0;
+    font-size: 0.65rem;
+}
+
+.player-name-row label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.player-name-input {
+    width: 55%;
+    height: 34px;
+    min-height: 34px;
+    padding: 2px 4px;
+    font-size: 0.65rem;
+}
+
+.poison-settings h3 {
+    margin: 6px 0 2px;
+    font-size: 0.7rem;
+}
+
+.poison-control-row {
+    position: relative;
+    min-height: 36px;
+    border-top: 1px solid #000;
+    padding: 8px 84px 2px 2px;
+    font-size: 0.65rem;
+}
+
+.poison-control-row strong,
+.poison-control-row span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.poison-control-row span {
+    position: absolute;
+    top: 8px;
+    right: 84px;
+    width: 30%;
+    text-align: right;
+}
+
+.poison-control-row button {
+    position: absolute;
+    top: 1px;
+    width: 38px;
+    height: 34px;
+    min-height: 32px;
+    padding: 0;
+}
+
+.poison-control-row button:first-of-type {
+    right: 42px;
+}
+
+.poison-control-row button:last-of-type {
+    right: 0;
 }
 
 .commander-panel {
@@ -260,7 +333,8 @@ main {
 }
 
 .options-panel p {
-    font-size: 0.75rem;
+    margin: 4px 0;
+    font-size: 0.65rem;
 }
 
 .layout-choice {

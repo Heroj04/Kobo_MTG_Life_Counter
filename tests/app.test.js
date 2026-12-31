@@ -33,7 +33,8 @@ function createApp(width, height, savedValues) {
         "status", "players", "damage-from", "damage-to", "damage-value", "undo",
         "reset-dialog", "damage-hint", "damage-minus", "damage-plus", "reset",
         "cancel-reset", "confirm-reset", "commander-dialog", "commander-open",
-        "close-commander", "options-dialog", "options-open", "close-options",
+        "close-commander", "options-dialog", "settings-open", "player-name-controls",
+        "poison-controls", "close-options",
         "layout-rotated", "layout-face-to-face", "app", "main"
     ];
     var i;
@@ -140,21 +141,25 @@ test("commander damage popup opens, updates damage, and closes", function () {
     var elements = app.elements;
 
     assert.equal(elements["commander-dialog"].hidden, true);
+    elements["settings-open"].listeners.click();
+    assert.equal(elements["options-dialog"].hidden, false);
     elements["commander-open"].listeners.click();
+    assert.equal(elements["options-dialog"].hidden, true);
     assert.equal(elements["commander-dialog"].hidden, false);
 
     elements["damage-plus"].listeners.click();
-    assert.match(elements.players.innerHTML, /Player 1: 1/);
+    assert.match(elements.players.innerHTML, /Cmd Player 1 1/);
 
     elements["close-commander"].listeners.click();
     assert.equal(elements["commander-dialog"].hidden, true);
+    assert.equal(elements["options-dialog"].hidden, false);
 });
 
 test("face-to-face players face inward with card bottoms toward the outer edges", function () {
     var app = createApp(600, 800);
     var elements = app.elements;
 
-    elements["options-open"].listeners.click();
+    elements["settings-open"].listeners.click();
     assert.equal(elements["options-dialog"].hidden, false);
     assert.equal(elements["layout-rotated"].attributes["aria-pressed"], "true");
 
@@ -173,4 +178,66 @@ test("face-to-face players face inward with card bottoms toward the outer edges"
     app = createApp(600, 800, app.saved);
     assert.equal(app.elements.players.cards[0].style.webkitTransform, "rotate(180deg)");
     assert.equal(app.elements.players.cards[2].style.webkitTransform, "none");
+});
+
+test("player cards show only single-life controls and nonzero counter summaries", function () {
+    var app = createApp(600, 800);
+    var players = app.elements.players;
+
+    assert.match(players.innerHTML, /data-delta="-1"/);
+    assert.match(players.innerHTML, /data-delta="1"/);
+    assert.doesNotMatch(players.innerHTML, /data-delta="-5"|data-delta="5"/);
+    assert.doesNotMatch(players.innerHTML, /counter-summary/);
+
+    app.elements["settings-open"].listeners.click();
+    app.elements["poison-controls"].listeners.click({
+        target: {
+            getAttribute: function (name) {
+                return {
+                    "data-action": "poison",
+                    "data-player": "0",
+                    "data-delta": "1"
+                }[name] || null;
+            }
+        }
+    });
+
+    assert.match(players.innerHTML, /counter-summary">Poison 1<\/div>/);
+    assert.match(app.elements["poison-controls"].innerHTML, /Poison 1/);
+});
+
+test("ready status stays hidden while actionable errors remain visible", function () {
+    var app = createApp(600, 800);
+    var elements = app.elements;
+
+    assert.equal(elements.status.hidden, true);
+    assert.equal(elements.status.textContent, "Game state is ready.");
+
+    elements["damage-to"].value = "0";
+    elements["damage-plus"].listeners.click();
+
+    assert.equal(elements.status.hidden, false);
+    assert.equal(elements.status.textContent, "Choose two different players for commander damage.");
+});
+
+test("player names are edited in settings and stay visible on player cards", function () {
+    var app = createApp(600, 800);
+    var elements = app.elements;
+
+    assert.doesNotMatch(elements.players.innerHTML, /data-name-player/);
+    assert.match(elements.players.innerHTML, /<div class="player-name-display">Player 1<\/div>/);
+
+    elements["settings-open"].listeners.click();
+    assert.match(elements["player-name-controls"].innerHTML, /data-name-player="0"/);
+    elements["player-name-controls"].listeners.change({
+        target: {
+            value: "Renamed",
+            getAttribute: function (name) {
+                return name === "data-name-player" ? "0" : null;
+            }
+        }
+    });
+
+    assert.match(elements.players.innerHTML, /<div class="player-name-display">Renamed<\/div>/);
+    assert.match(elements["player-name-controls"].innerHTML, /value="Renamed"/);
 });

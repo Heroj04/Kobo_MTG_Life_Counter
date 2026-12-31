@@ -5,23 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Commander Life Counter</title>
-    <link rel="stylesheet" href="styles.css?v=7">
+    <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
     <div id="app">
-    <header class="topbar">
-        <h1>Commander Counter</h1>
-        <div class="top-actions">
-            <button type="button" id="commander-open" class="toolbar-button">Commander damage</button>
-            <button type="button" id="options-open" class="toolbar-button">Options</button>
-            <button type="button" id="undo" class="toolbar-button" disabled>Undo</button>
-            <button type="button" id="reset" class="toolbar-button">New game</button>
-        </div>
-    </header>
-
-    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
 
     <main id="main">
+        <button type="button" id="settings-open" class="settings-trigger" aria-label="Settings" aria-haspopup="dialog" aria-controls="options-dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2.5 14 2.5 14.5 5.2a7.8 7.8 0 0 1 1.7.7l2.4-.7 1.5 2.6-1.7 1.8a8 8 0 0 1 0 1.8l1.7 1.8-1.5 2.6-2.4-.7a7.8 7.8 0 0 1-1.7.7L14 18.5h-4l-.5-2.7a7.8 7.8 0 0 1-1.7-.7l-2.4.7-1.5-2.6 1.7-1.8a8 8 0 0 1 0-1.8L3.9 7.8l1.5-2.6 2.4.7a7.8 7.8 0 0 1 1.7-.7L10 2.5h2zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
+            </svg>
+        </button>
         <section id="players" class="players-grid" aria-label="Players"></section>
     </main>
 
@@ -63,10 +58,23 @@
     <div id="options-dialog" class="dialog-backdrop" hidden>
         <section class="commander-panel options-panel" role="dialog" aria-modal="true" aria-labelledby="options-heading">
             <div class="panel-heading">
-                <h2 id="options-heading">Player orientation</h2>
+                <h2 id="options-heading">Settings</h2>
                 <button type="button" id="close-options" class="toolbar-button">Close</button>
             </div>
-            <p>Choose how each player's controls face around the table.</p>
+            <div class="settings-actions">
+                <button type="button" id="commander-open" class="toolbar-button">Commander damage</button>
+                <button type="button" id="undo" class="toolbar-button" disabled>Undo</button>
+                <button type="button" id="reset" class="toolbar-button">New game</button>
+            </div>
+            <section class="player-name-settings" aria-labelledby="player-names-heading">
+                <h3 id="player-names-heading">Player names</h3>
+                <div id="player-name-controls"></div>
+            </section>
+            <section class="poison-settings" aria-labelledby="poison-heading">
+                <h3 id="poison-heading">Poison counters</h3>
+                <div id="poison-controls"></div>
+            </section>
+            <p>Player orientation</p>
             <button type="button" id="layout-rotated" class="layout-choice" aria-pressed="true">
                 Rotated: one player facing each direction, bottoms toward the edges
             </button>
@@ -89,6 +97,6 @@
     </div>
 
     <script src="counter.js?v=2"></script>
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
 </body>
 </html>

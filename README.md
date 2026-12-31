@@ -5,14 +5,15 @@ An offline four-player Commander counter for Kobo eReaders. It is a small local 
 ## Features
 
 - Four players, each starting at 40 life.
-- Life total buttons for -5, -1, +1, and +5; life can go below zero.
+- Large centered life totals with edge buttons that add or remove one life; life can go below zero.
 - Poison counters and directional commander damage, both clamped at zero.
 - Undo the latest counter change (up to 50 actions).
 - Player names and game state saved in the browser's local storage when available.
 - A confirmed new-game flow clears counters, names, and undo history.
 - Automatically rotates the play surface into a landscape table while the Kobo remains in portrait, with one player in each corner.
 - The four player panels meet edge-to-edge to use the whole play area.
-- Commander damage selectors are tucked into a popup opened from the toolbar.
+- A centered Settings button groups commander damage, poison controls, orientation, undo, and new-game actions.
+- Player cards show poison and incoming commander damage only when those counters are nonzero.
 - Options switch between one player facing each direction or two players on each side facing inward, with panel bottoms toward the outer edges; the choice is saved.
 - High-contrast layout with large touch controls and no network requests.
 
@@ -31,11 +32,11 @@ NickelMenu's [website and documentation](https://pgaskin.net/NickelMenu/) descri
 
 ## Use
 
-- Tap a player's name to edit it; changes are saved when you leave the field.
-- Use the life and poison buttons on each player card.
-- Use **-5** for larger life reductions; the corner player areas rotate so their controls face those seats.
-- Tap **Options** to choose **Rotated** (one facing each direction) or **Face-to-face** (two players on each side facing inward). Both layouts keep panel bottoms toward the outer edges without overlapping.
-- Tap **Commander damage** in the toolbar to open its popup. Choose the commander owner and the player they damaged, then tap +1 or -1. The cards list each opponent's commander damage received.
+- Tap the centered Settings button to edit player names; changes are saved when you leave a field.
+- Use the `-` and `+` buttons at each card's edges to change life by one; the corner player areas rotate so the controls face those seats.
+- Tap the centered **Settings** button to adjust poison, open the commander-damage controls, choose a layout, undo the latest counter change, or start a new game.
+- Choose **Rotated** (one player facing each direction) or **Face-to-face** (two players on each side facing inward). Both layouts keep panel bottoms toward the outer edges without overlapping.
+- In **Commander damage**, choose the commander owner and the player they damaged, then tap +1 or -1. Player cards show each opponent's nonzero commander damage received.
 - Damage is grouped by attacking player and assumes one commander per player; partner commanders are not tracked separately.
 - **Undo** reverses the most recent counter change. Name edits are not part of undo.
 - **New game** opens a confirmation before clearing the current game.
