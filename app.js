@@ -13,10 +13,13 @@
     var resetDialog = document.getElementById("reset-dialog");
     var commanderDialog = document.getElementById("commander-dialog");
     var optionsDialog = document.getElementById("options-dialog");
+    var playerNameControlsElement = document.getElementById("player-name-controls");
+    var poisonControlsElement = document.getElementById("poison-controls");
     var appElement = document.getElementById("app");
     var mainElement = document.getElementById("main");
     var layoutWarning = "";
     var layoutMode = "rotated";
+    var returnToSettings = false;
 
     function setTransform(element, transform) {
         element.style.webkitTransform = transform;
@@ -68,6 +71,12 @@
         var sideWidth = height / 2;
         var sideHeight = width / 2;
         var cards = playersElement.getElementsByTagName("section");
+        var centerLefts;
+        var centerTops;
+        var sideways;
+        var rotateCard;
+        var cardRotation;
+        var i;
 
         if (!width || !height || cards.length !== 4) {
             layoutWarning = "Unable to size the table layout in this browser.";
@@ -80,6 +89,26 @@
         playersElement.style.top = "0";
         playersElement.style.width = "100%";
         playersElement.style.height = "100%";
+
+        if (layoutMode === "all-upright" || layoutMode === "all-sideways") {
+            centerLefts = [width * 0.25, width * 0.75, width * 0.75, width * 0.25];
+            centerTops = [height * 0.25, height * 0.25, height * 0.75, height * 0.75];
+            sideways = layoutMode === "all-sideways";
+            rotateCard = sideways !== (window.innerWidth <= window.innerHeight);
+            cardRotation = rotateCard ? (sideways ? "rotate(90deg)" : "rotate(-90deg)") : "none";
+
+            for (i = 0; i < cards.length; i += 1) {
+                setCardPosition(
+                    cards[i],
+                    centerLefts[i] - (rotateCard ? sideWidth : cardWidth) / 2,
+                    centerTops[i] - (rotateCard ? sideHeight : cardHeight) / 2,
+                    rotateCard ? sideWidth : cardWidth,
+                    rotateCard ? sideHeight : cardHeight,
+                    cardRotation
+                );
+            }
+            return;
+        }
 
         setCardPosition(
             cards[0],
@@ -133,8 +162,11 @@
     }
 
     function showStatus(message) {
-        statusElement.textContent = message || storageWarning || layoutWarning || "Game state is ready.";
+        var status = message || storageWarning || layoutWarning || "Game state is ready.";
+
+        statusElement.textContent = status;
         statusElement.className = storageWarning || layoutWarning ? "status status-warning" : "status";
+        statusElement.hidden = status === "Game state is ready.";
     }
 
     function getSavedGame(parsed) {
@@ -144,7 +176,8 @@
             Object.prototype.toString.call(parsed.undoStack) !== "[object Array]" ||
             parsed.undoStack.length > window.MTGCounter.maxUndoSteps ||
             (parsed.layoutMode !== undefined && parsed.layoutMode !== "rotated" &&
-                parsed.layoutMode !== "face-to-face")) {
+                parsed.layoutMode !== "face-to-face" && parsed.layoutMode !== "all-upright" &&
+                parsed.layoutMode !== "all-sideways")) {
             return false;
         }
 
@@ -211,43 +244,71 @@
 
     function renderPlayers() {
         var html = "";
+        var summary;
         var i;
         var j;
 
         for (i = 0; i < state.players.length; i += 1) {
-            html += '<section class="player-card" aria-label="Player ' + (i + 1) + '">';
-            html += '<label class="player-name-label" for="player-name-' + i + '">Player name</label>';
-            html += '<input class="player-name" id="player-name-' + i + '" type="text" maxlength="20" ' +
-                'data-name-player="' + i + '" value="' + escapeHtml(state.players[i].name) + '">';
-            html += '<div class="life-total" aria-label="' + escapeHtml(state.players[i].name) +
-                ' life total">' + state.players[i].life + '</div>';
+            html += '<section class="player-card" aria-label="' + escapeHtml(state.players[i].name) + '">';
+            html += '<div class="player-name-display">' + escapeHtml(state.players[i].name) + '</div>';
             html += '<div class="life-controls">';
             html += '<button type="button" class="counter-button" data-action="life" data-player="' + i +
-                '" data-delta="-5" aria-label="Lose 5 life">-5</button>';
+                '" data-delta="-1" aria-label="Lose 1 life">-</button>';
+            html += '<div class="life-total" aria-label="' + escapeHtml(state.players[i].name) +
+                ' life total">' + state.players[i].life + '</div>';
             html += '<button type="button" class="counter-button" data-action="life" data-player="' + i +
-                '" data-delta="-1" aria-label="Lose 1 life">-1</button>';
-            html += '<button type="button" class="counter-button" data-action="life" data-player="' + i +
-                '" data-delta="1" aria-label="Gain 1 life">+1</button>';
-            html += '<button type="button" class="counter-button" data-action="life" data-player="' + i +
-                '" data-delta="5" aria-label="Gain 5 life">+5</button>';
+                '" data-delta="1" aria-label="Gain 1 life">+</button>';
             html += '</div>';
-            html += '<div class="poison-row"><span>Poison:</span><strong>' + state.players[i].poison + '</strong>';
-            html += '<button type="button" class="small-button" data-action="poison" data-player="' + i +
-                '" data-delta="-1" aria-label="Remove one poison counter">-</button>';
-            html += '<button type="button" class="small-button" data-action="poison" data-player="' + i +
-                '" data-delta="1" aria-label="Add one poison counter">+</button></div>';
-            html += '<div class="incoming-damage"><strong>Commander damage dealt to this player</strong><ul>';
-
+            summary = [];
+            if (state.players[i].poison > 0) {
+                summary.push("Poison " + state.players[i].poison);
+            }
             for (j = 0; j < state.players.length; j += 1) {
-                if (j !== i) {
-                    html += '<li>' + escapeHtml(state.players[j].name) + ': ' +
-                        state.commanderDamage[j][i] + '</li>';
+                if (j !== i && state.commanderDamage[j][i] > 0) {
+                    summary.push("Cmd " + escapeHtml(state.players[j].name) + " " +
+                        state.commanderDamage[j][i]);
                 }
             }
-            html += '</ul></div></section>';
+            if (summary.length) {
+                html += '<div class="counter-summary">' + summary.join(" · ") + '</div>';
+            }
+            html += '</section>';
         }
 
         playersElement.innerHTML = html;
+    }
+
+    function renderPlayerNameControls() {
+        var html = "";
+        var i;
+
+        for (i = 0; i < state.players.length; i += 1) {
+            html += '<div class="player-name-row"><label for="player-name-' + i + '">' +
+                escapeHtml(state.players[i].name) + '</label>';
+            html += '<input class="player-name-input" id="player-name-' + i +
+                '" type="text" maxlength="20" data-name-player="' + i + '" value="' +
+                escapeHtml(state.players[i].name) + '"></div>';
+        }
+
+        playerNameControlsElement.innerHTML = html;
+    }
+
+    function renderPoisonControls() {
+        var html = "";
+        var i;
+
+        for (i = 0; i < state.players.length; i += 1) {
+            html += '<div class="poison-control-row"><strong>' + escapeHtml(state.players[i].name) +
+                '</strong><span>Poison ' + state.players[i].poison + '</span>';
+            html += '<button type="button" class="small-button" data-action="poison" data-player="' + i +
+                '" data-delta="-1" aria-label="Remove one poison counter from ' +
+                escapeHtml(state.players[i].name) + '">-</button>';
+            html += '<button type="button" class="small-button" data-action="poison" data-player="' + i +
+                '" data-delta="1" aria-label="Add one poison counter to ' +
+                escapeHtml(state.players[i].name) + '">+</button></div>';
+        }
+
+        poisonControlsElement.innerHTML = html;
     }
 
     function renderSelectors() {
@@ -284,6 +345,8 @@
 
     function render() {
         renderPlayers();
+        renderPlayerNameControls();
+        renderPoisonControls();
         renderSelectors();
         renderOptions();
         layoutTable();
@@ -300,10 +363,33 @@
             "aria-pressed",
             layoutMode === "face-to-face" ? "true" : "false"
         );
+        document.getElementById("layout-all-upright").setAttribute(
+            "aria-pressed",
+            layoutMode === "all-upright" ? "true" : "false"
+        );
+        document.getElementById("layout-all-sideways").setAttribute(
+            "aria-pressed",
+            layoutMode === "all-sideways" ? "true" : "false"
+        );
+    }
+
+    function showSettingsPage(pageId) {
+        var pageIds = [
+            "settings-home",
+            "player-names-page",
+            "counters-page",
+            "layout-page"
+        ];
+        var i;
+
+        for (i = 0; i < pageIds.length; i += 1) {
+            document.getElementById(pageIds[i]).hidden = pageIds[i] !== pageId;
+        }
     }
 
     function chooseLayout(mode) {
-        if (mode !== "rotated" && mode !== "face-to-face") {
+        if (mode !== "rotated" && mode !== "face-to-face" &&
+            mode !== "all-upright" && mode !== "all-sideways") {
             showStatus("Choose a supported player layout.");
             return;
         }
@@ -312,7 +398,6 @@
         saveGame();
         layoutTable();
         renderOptions();
-        optionsDialog.hidden = true;
     }
 
     function recordChange(type, source, target, delta) {
@@ -388,8 +473,20 @@
         }
     }
 
-    function startNewGame() {
+    function startNewGame(keepPlayerNames) {
+        var names = [];
+        var i;
+
+        if (keepPlayerNames) {
+            for (i = 0; i < state.players.length; i += 1) {
+                names.push(state.players[i].name);
+            }
+        }
+
         state = window.MTGCounter.resetGame();
+        for (i = 0; i < names.length; i += 1) {
+            state.players[i].name = names[i];
+        }
         undoStack = [];
         resetDialog.hidden = true;
         saveGame();
@@ -401,7 +498,8 @@
     render();
 
     playersElement.addEventListener("click", handlePlayerClick);
-    playersElement.addEventListener("change", handlePlayerName);
+    poisonControlsElement.addEventListener("click", handlePlayerClick);
+    playerNameControlsElement.addEventListener("change", handlePlayerName);
     fromSelect.addEventListener("change", renderSelectors);
     toSelect.addEventListener("change", renderSelectors);
     document.getElementById("damage-minus").addEventListener("click", function () {
@@ -414,20 +512,56 @@
     document.getElementById("reset").addEventListener("click", function () {
         resetDialog.hidden = false;
     });
+    document.getElementById("settings-open").addEventListener("click", function () {
+        renderOptions();
+        renderPlayerNameControls();
+        renderPoisonControls();
+        showSettingsPage("settings-home");
+        optionsDialog.hidden = false;
+    });
+    document.getElementById("player-names-open").addEventListener("click", function () {
+        renderPlayerNameControls();
+        showSettingsPage("player-names-page");
+    });
+    document.getElementById("counters-open").addEventListener("click", function () {
+        renderPoisonControls();
+        showSettingsPage("counters-page");
+    });
+    document.getElementById("layout-open").addEventListener("click", function () {
+        renderOptions();
+        showSettingsPage("layout-page");
+    });
+    document.getElementById("player-names-back").addEventListener("click", function () {
+        showSettingsPage("settings-home");
+    });
+    document.getElementById("counters-back").addEventListener("click", function () {
+        showSettingsPage("settings-home");
+    });
+    document.getElementById("layout-back").addEventListener("click", function () {
+        showSettingsPage("settings-home");
+    });
     document.getElementById("commander-open").addEventListener("click", function () {
+        returnToSettings = true;
+        optionsDialog.hidden = true;
         commanderDialog.hidden = false;
     });
     document.getElementById("close-commander").addEventListener("click", function () {
         commanderDialog.hidden = true;
+        if (returnToSettings) {
+            optionsDialog.hidden = false;
+            showSettingsPage("counters-page");
+            returnToSettings = false;
+        }
     });
     commanderDialog.addEventListener("click", function (event) {
         if (event.target === commanderDialog) {
             commanderDialog.hidden = true;
+            if (returnToSettings) {
+                optionsDialog.hidden = false;
+                showSettingsPage("counters-page");
+                returnToSettings = false;
+            }
         }
-    });
-    document.getElementById("options-open").addEventListener("click", function () {
-        renderOptions();
-        optionsDialog.hidden = false;
     });
     document.getElementById("close-options").addEventListener("click", function () {
         optionsDialog.hidden = true;
@@ -438,6 +572,12 @@
     document.getElementById("layout-face-to-face").addEventListener("click", function () {
         chooseLayout("face-to-face");
     });
+    document.getElementById("layout-all-upright").addEventListener("click", function () {
+        chooseLayout("all-upright");
+    });
+    document.getElementById("layout-all-sideways").addEventListener("click", function () {
+        chooseLayout("all-sideways");
+    });
     optionsDialog.addEventListener("click", function (event) {
         if (event.target === optionsDialog) {
             optionsDialog.hidden = true;
@@ -446,7 +586,12 @@
     document.getElementById("cancel-reset").addEventListener("click", function () {
         resetDialog.hidden = true;
     });
-    document.getElementById("confirm-reset").addEventListener("click", startNewGame);
+    document.getElementById("confirm-reset-keep-names").addEventListener("click", function () {
+        startNewGame(true);
+    });
+    document.getElementById("confirm-reset").addEventListener("click", function () {
+        startNewGame(false);
+    });
     window.addEventListener("resize", function () {
         configureAppOrientation();
         layoutTable();
