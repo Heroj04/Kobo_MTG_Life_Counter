@@ -12,7 +12,7 @@ An offline four-player Commander counter for Kobo eReaders. It is a small local 
 - New-game confirmation offers a full reset or a counters-only reset that keeps player names; both clear undo history.
 - Automatically rotates the play surface into a landscape table while the Kobo remains in portrait, with one player in each corner.
 - The four player panels meet edge-to-edge to use the whole play area.
-- A centered Settings button groups commander damage, poison controls, orientation, undo, and new-game actions.
+- The centered Settings button opens short Player names, Counters, and Player orientation pages, plus Undo and New game actions.
 - Player cards show poison and incoming commander damage only when those counters are nonzero.
 - Four saved layouts: one player facing each direction, two on each side facing inward, or all players facing the same direction with card text upright or sideways.
 - High-contrast layout with large touch controls and no network requests.
@@ -34,7 +34,7 @@ NickelMenu's [website and documentation](https://pgaskin.net/NickelMenu/) descri
 
 - Tap the centered Settings button to edit player names; changes are saved when you leave a field.
 - Use the `-` and `+` buttons at each card's edges to change life by one; the corner player areas rotate so the controls face those seats.
-- Tap the centered **Settings** button to adjust poison, open the commander-damage controls, choose a layout, undo the latest counter change, or start a new game.
+- Tap the centered **Settings** button, then choose **Player names**, **Counters**, or **Player orientation**. Undo and New game are available on the Settings home page.
 - Choose **Rotated** (one player facing each direction), **Face-to-face** (two players on each side facing inward), **All upright**, or **All sideways** in Settings. The last two keep every player's text facing the same way, either upright or turned 90 degrees. Each layout choice is saved.
 - In **Commander damage**, choose the commander owner and the player they damaged, then tap +1 or -1. Player cards show each opponent's nonzero commander damage received.
 - Damage is grouped by attacking player and assumes one commander per player; partner commanders are not tracked separately.

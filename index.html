@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Commander Life Counter</title>
-    <link rel="stylesheet" href="styles.css?v=13">
+    <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
     <div id="app">
@@ -62,32 +62,49 @@
                 <h2 id="options-heading">Settings</h2>
                 <button type="button" id="close-options" class="toolbar-button">Close</button>
             </div>
-            <div class="settings-actions">
-                <button type="button" id="commander-open" class="toolbar-button">Commander damage</button>
-                <button type="button" id="undo" class="toolbar-button" disabled>Undo</button>
-                <button type="button" id="reset" class="toolbar-button">New game</button>
+            <div id="settings-home" class="settings-page">
+                <div class="settings-nav">
+                    <button type="button" id="player-names-open" class="toolbar-button">Player names</button>
+                    <button type="button" id="counters-open" class="toolbar-button">Counters</button>
+                    <button type="button" id="layout-open" class="toolbar-button">Player orientation</button>
+                    <button type="button" id="undo" class="toolbar-button" disabled>Undo</button>
+                    <button type="button" id="reset" class="toolbar-button">New game</button>
+                </div>
             </div>
-            <section class="player-name-settings" aria-labelledby="player-names-heading">
-                <h3 id="player-names-heading">Player names</h3>
+            <section id="player-names-page" class="settings-page" aria-labelledby="player-names-heading" hidden>
+                <div class="panel-heading">
+                    <h2 id="player-names-heading">Player names</h2>
+                    <button type="button" id="player-names-back" class="settings-back toolbar-button">Back</button>
+                </div>
                 <div id="player-name-controls"></div>
             </section>
-            <section class="poison-settings" aria-labelledby="poison-heading">
-                <h3 id="poison-heading">Poison counters</h3>
+            <section id="counters-page" class="settings-page" aria-labelledby="poison-heading" hidden>
+                <div class="panel-heading">
+                    <h2 id="poison-heading">Counters</h2>
+                    <button type="button" id="counters-back" class="settings-back toolbar-button">Back</button>
+                </div>
+                <h3 class="settings-subheading">Poison counters</h3>
                 <div id="poison-controls"></div>
+                <button type="button" id="commander-open" class="toolbar-button page-action">Commander damage</button>
             </section>
-            <p>Player orientation</p>
-            <button type="button" id="layout-rotated" class="layout-choice" aria-pressed="true">
-                Rotated: one player facing each direction, bottoms toward the edges
-            </button>
-            <button type="button" id="layout-face-to-face" class="layout-choice" aria-pressed="false">
-                Face-to-face: two on each side, facing inward with bottoms toward the edges
-            </button>
-            <button type="button" id="layout-all-upright" class="layout-choice" aria-pressed="false">
-                All upright: all players face the same direction
-            </button>
-            <button type="button" id="layout-all-sideways" class="layout-choice" aria-pressed="false">
-                All sideways: all players face the same direction, turned 90 degrees
-            </button>
+            <section id="layout-page" class="settings-page" aria-labelledby="layout-heading" hidden>
+                <div class="panel-heading">
+                    <h2 id="layout-heading">Player orientation</h2>
+                    <button type="button" id="layout-back" class="settings-back toolbar-button">Back</button>
+                </div>
+                <button type="button" id="layout-rotated" class="layout-choice" aria-pressed="true">
+                    Rotated: one player facing each direction, bottoms toward the edges
+                </button>
+                <button type="button" id="layout-face-to-face" class="layout-choice" aria-pressed="false">
+                    Face-to-face: two on each side, facing inward with bottoms toward the edges
+                </button>
+                <button type="button" id="layout-all-upright" class="layout-choice" aria-pressed="false">
+                    All upright: all players face the same direction
+                </button>
+                <button type="button" id="layout-all-sideways" class="layout-choice" aria-pressed="false">
+                    All sideways: all players face the same direction, turned 90 degrees
+                </button>
+            </section>
         </section>
     </div>
 
@@ -105,6 +122,6 @@
     </div>
 
     <script src="counter.js?v=2"></script>
-    <script src="app.js?v=13"></script>
+    <script src="app.js?v=15"></script>
 </body>
 </html>

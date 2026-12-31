@@ -34,7 +34,9 @@ function createApp(width, height, savedValues) {
         "reset-dialog", "damage-hint", "damage-minus", "damage-plus", "reset",
         "cancel-reset", "confirm-reset", "confirm-reset-keep-names", "commander-dialog", "commander-open",
         "close-commander", "options-dialog", "settings-open", "player-name-controls",
-        "poison-controls", "close-options",
+        "poison-controls", "close-options", "settings-home", "player-names-page",
+        "counters-page", "layout-page", "player-names-open", "counters-open", "layout-open",
+        "player-names-back", "counters-back", "layout-back",
         "layout-rotated", "layout-face-to-face", "layout-all-upright", "layout-all-sideways",
         "app", "main"
     ];
@@ -144,6 +146,8 @@ test("commander damage popup opens, updates damage, and closes", function () {
     assert.equal(elements["commander-dialog"].hidden, true);
     elements["settings-open"].listeners.click();
     assert.equal(elements["options-dialog"].hidden, false);
+    elements["counters-open"].listeners.click();
+    assert.equal(elements["counters-page"].hidden, false);
     elements["commander-open"].listeners.click();
     assert.equal(elements["options-dialog"].hidden, true);
     assert.equal(elements["commander-dialog"].hidden, false);
@@ -154,6 +158,7 @@ test("commander damage popup opens, updates damage, and closes", function () {
     elements["close-commander"].listeners.click();
     assert.equal(elements["commander-dialog"].hidden, true);
     assert.equal(elements["options-dialog"].hidden, false);
+    assert.equal(elements["counters-page"].hidden, false);
 });
 
 test("face-to-face players face inward with card bottoms toward the outer edges", function () {
@@ -162,10 +167,12 @@ test("face-to-face players face inward with card bottoms toward the outer edges"
 
     elements["settings-open"].listeners.click();
     assert.equal(elements["options-dialog"].hidden, false);
+    elements["layout-open"].listeners.click();
     assert.equal(elements["layout-rotated"].attributes["aria-pressed"], "true");
 
     elements["layout-face-to-face"].listeners.click();
-    assert.equal(elements["options-dialog"].hidden, true);
+    assert.equal(elements["options-dialog"].hidden, false);
+    assert.equal(elements["layout-page"].hidden, false);
     assert.equal(elements["layout-face-to-face"].attributes["aria-pressed"], "true");
     assert.equal(
         JSON.parse(app.saved["mtg-commander-counter-v1"]).layoutMode,
@@ -192,6 +199,7 @@ test("same-direction layouts keep cards in their quadrants and persist", functio
     var i;
 
     elements["settings-open"].listeners.click();
+    elements["layout-open"].listeners.click();
     elements["layout-all-upright"].listeners.click();
     assert.equal(elements["layout-all-upright"].attributes["aria-pressed"], "true");
     assert.equal(JSON.parse(app.saved["mtg-commander-counter-v1"]).layoutMode, "all-upright");
@@ -211,6 +219,7 @@ test("same-direction layouts keep cards in their quadrants and persist", functio
     elements = app.elements;
     assert.equal(elements["layout-all-upright"].attributes["aria-pressed"], "true");
     elements["settings-open"].listeners.click();
+    elements["layout-open"].listeners.click();
     elements["layout-all-sideways"].listeners.click();
     assert.equal(elements["layout-all-sideways"].attributes["aria-pressed"], "true");
     assert.equal(JSON.parse(app.saved["mtg-commander-counter-v1"]).layoutMode, "all-sideways");
@@ -233,13 +242,13 @@ test("same-direction layouts are upright or sideways on landscape screens", func
     var i;
 
     app.elements["settings-open"].listeners.click();
+    app.elements["layout-open"].listeners.click();
     app.elements["layout-all-upright"].listeners.click();
     cards = app.elements.players.cards;
     for (i = 0; i < cards.length; i += 1) {
         assert.equal(cards[i].style.webkitTransform, "none");
     }
 
-    app.elements["settings-open"].listeners.click();
     app.elements["layout-all-sideways"].listeners.click();
     cards = app.elements.players.cards;
     for (i = 0; i < cards.length; i += 1) {
@@ -257,6 +266,7 @@ test("player cards show only single-life controls and nonzero counter summaries"
     assert.doesNotMatch(players.innerHTML, /counter-summary/);
 
     app.elements["settings-open"].listeners.click();
+    app.elements["counters-open"].listeners.click();
     app.elements["poison-controls"].listeners.click({
         target: {
             getAttribute: function (name) {
@@ -295,6 +305,7 @@ test("player names are edited in settings and stay visible on player cards", fun
     assert.match(elements.players.innerHTML, /<div class="player-name-display">Player 1<\/div>/);
 
     elements["settings-open"].listeners.click();
+    elements["player-names-open"].listeners.click();
     assert.match(elements["player-name-controls"].innerHTML, /data-name-player="0"/);
     elements["player-name-controls"].listeners.change({
         target: {
@@ -314,6 +325,8 @@ test("reset can clear counters and undo history while keeping player names", fun
     var elements = app.elements;
     var savedGame;
 
+    elements["settings-open"].listeners.click();
+    elements["player-names-open"].listeners.click();
     elements["player-name-controls"].listeners.change({
         target: {
             value: "Jack",
@@ -322,6 +335,8 @@ test("reset can clear counters and undo history while keeping player names", fun
             }
         }
     });
+    elements["player-names-back"].listeners.click();
+    elements["counters-open"].listeners.click();
     elements.players.listeners.click({
         target: {
             getAttribute: function (name) {
@@ -336,7 +351,10 @@ test("reset can clear counters and undo history while keeping player names", fun
             }
         }
     });
+    elements["commander-open"].listeners.click();
     elements["damage-plus"].listeners.click();
+    elements["close-commander"].listeners.click();
+    elements["counters-back"].listeners.click();
 
     elements.reset.listeners.click();
     assert.equal(elements["reset-dialog"].hidden, false);

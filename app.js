@@ -373,6 +373,20 @@
         );
     }
 
+    function showSettingsPage(pageId) {
+        var pageIds = [
+            "settings-home",
+            "player-names-page",
+            "counters-page",
+            "layout-page"
+        ];
+        var i;
+
+        for (i = 0; i < pageIds.length; i += 1) {
+            document.getElementById(pageIds[i]).hidden = pageIds[i] !== pageId;
+        }
+    }
+
     function chooseLayout(mode) {
         if (mode !== "rotated" && mode !== "face-to-face" &&
             mode !== "all-upright" && mode !== "all-sideways") {
@@ -384,7 +398,6 @@
         saveGame();
         layoutTable();
         renderOptions();
-        optionsDialog.hidden = true;
     }
 
     function recordChange(type, source, target, delta) {
@@ -503,7 +516,29 @@
         renderOptions();
         renderPlayerNameControls();
         renderPoisonControls();
+        showSettingsPage("settings-home");
         optionsDialog.hidden = false;
+    });
+    document.getElementById("player-names-open").addEventListener("click", function () {
+        renderPlayerNameControls();
+        showSettingsPage("player-names-page");
+    });
+    document.getElementById("counters-open").addEventListener("click", function () {
+        renderPoisonControls();
+        showSettingsPage("counters-page");
+    });
+    document.getElementById("layout-open").addEventListener("click", function () {
+        renderOptions();
+        showSettingsPage("layout-page");
+    });
+    document.getElementById("player-names-back").addEventListener("click", function () {
+        showSettingsPage("settings-home");
+    });
+    document.getElementById("counters-back").addEventListener("click", function () {
+        showSettingsPage("settings-home");
+    });
+    document.getElementById("layout-back").addEventListener("click", function () {
+        showSettingsPage("settings-home");
     });
     document.getElementById("commander-open").addEventListener("click", function () {
         returnToSettings = true;
@@ -514,6 +549,7 @@
         commanderDialog.hidden = true;
         if (returnToSettings) {
             optionsDialog.hidden = false;
+            showSettingsPage("counters-page");
             returnToSettings = false;
         }
     });
@@ -522,6 +558,7 @@
             commanderDialog.hidden = true;
             if (returnToSettings) {
                 optionsDialog.hidden = false;
+                showSettingsPage("counters-page");
                 returnToSettings = false;
             }
         }
